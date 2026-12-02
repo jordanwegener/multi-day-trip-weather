@@ -1,88 +1,84 @@
 import axios from "axios";
-import { useEffect, useMemo } from "react";
+import dayjs from "dayjs";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useStore from "../store";
 
+type ForecastResponse = {
+    daily?: {
+        time: string[];
+        weathercode: Array<number | null>;
+        temperature_2m_min: Array<number | null>;
+        temperature_2m_max: Array<number | null>;
+    };
+};
+
+const coordinateKey = ({ lat, lon }: Destination["coords"]) =>
+    `${lat.toFixed(2)},${lon.toFixed(2)}`;
+
 export const useForecast = (trip: Destination[]) => {
-    const { forecasts, addForecast } = useStore();
-    const createCoordString = ({ lat, lon }: { lat: number; lon: number }) =>
-        `${lat.toFixed(2)},${lon.toFixed(2)}`;
+    const forecasts = useStore((state) => state.forecasts);
+    const addForecast = useStore((state) => state.addForecast);
+    const pending = useRef(new Set<string>());
+    const [failed, setFailed] = useState<Record<string, boolean>>({});
+
+    const request = useCallback(async (coords: Destination["coords"]) => {
+        const key = coordinateKey(coords);
+        if (pending.current.has(key)) return;
+        pending.current.add(key);
+        setFailed((previous) => previous[key] ? { ...previous, [key]: false } : previous);
+        try {
+            const { data } = await axios.get<ForecastResponse>("https://api.open-meteo.com/v1/forecast", {
+                params: {
+                    latitude: coords.lat.toFixed(2),
+                    longitude: coords.lon.toFixed(2),
+                    daily: "temperature_2m_max,temperature_2m_min,weathercode",
+                    timezone: "auto",
+                    past_days: 14,
+                    forecast_days: 16,
+                },
+                timeout: 10000,
+            });
+            const daily = data.daily;
+            if (!daily?.time?.length) throw new Error("Missing daily forecast");
+            const byDate: Record<string, Forecast> = {};
+            daily.time.forEach((date, index) => {
+                const weathercode = daily.weathercode[index];
+                const tempMin = daily.temperature_2m_min[index];
+                const tempMax = daily.temperature_2m_max[index];
+                if (typeof weathercode === "number" && typeof tempMin === "number" && typeof tempMax === "number") {
+                    byDate[date] = { weathercode, tempMin, tempMax };
+                }
+            });
+            addForecast(coords, byDate);
+        } catch {
+            setFailed((previous) => ({ ...previous, [key]: true }));
+        } finally {
+            pending.current.delete(key);
+        }
+    }, [addForecast]);
 
     useEffect(() => {
-        const getResults = (coords: { lat: number; lon: number }) => {
-            const queryString =
-                "https://api.open-meteo.com/v1/forecast?latitude=" +
-                coords.lat.toFixed(2) +
-                "&longitude=" +
-                coords.lon.toFixed(2) +
-                "&daily=temperature_2m_max,temperature_2m_min,weathercode" +
-                "&timezone=auto&past_days=14&forecast_days=16";
+        for (const { coords } of trip) {
+            const key = coordinateKey(coords);
+            if (!forecasts.has(key) && !failed[key]) void request(coords);
+        }
+    }, [trip, forecasts, failed, request]);
 
-            axios.get(queryString).then((res) => {
-                if (!res.data?.daily?.time?.length) {
-                    console.error("Failed to fetch OpenMeteo data.");
-                    return;
-                }
-                const data = res.data.daily;
-                const formattedData: { [date: string]: any } = {};
-
-                for (let i = 0; i < data.time.length; i++) {
-                    formattedData[data.time[i]] = {
-                        weathercode: data.weathercode[i],
-                        tempMin: data.temperature_2m_min[i],
-                        tempMax: data.temperature_2m_max[i],
-                    };
-                }
-
-                addForecast(coords, formattedData);
-            }).catch(e => console.error("Error fetching forecast:", e));
+    const stops: DestinationWithData[] = useMemo(() => trip.map((destination) => {
+        const key = coordinateKey(destination.coords);
+        const byDate = forecasts.get(key);
+        const start = dayjs(destination.fromDate).startOf("day");
+        const end = dayjs(destination.toDate).startOf("day");
+        const count = Math.max(0, end.diff(start, "day") + 1 || 0);
+        return {
+            ...destination,
+            forecastStatus: byDate ? "ready" : failed[key] ? "error" : "loading",
+            forecasts: Array.from({ length: count }, (_, index) => {
+                const date = start.add(index, "day").format("YYYY-MM-DD");
+                return byDate?.[date] ? { date, ...byDate[date] } : null;
+            }),
         };
+    }), [trip, forecasts, failed]);
 
-        for (const destination of trip) {
-            const { coords } = destination;
-            const coordString = createCoordString(coords);
-            if (forecasts.has(coordString)) {
-                continue;
-            }
-            getResults(coords);
-        }
-    }, [trip, forecasts, addForecast]);
-
-    const tripWithForecasts = useMemo(() => {
-        const destinationsWithData: DestinationWithData[] = [];
-        for (const destination of trip) {
-            const { fromDate, toDate } = destination;
-            const dateArray: string[] = [];
-            const numDays =
-                Math.round((toDate.getTime() - fromDate.getTime()) / 86.4e6) +
-                1;
-            for (let i = 0; i < numDays; i++) {
-                const tempDate = new Date(fromDate);
-                tempDate.setDate(tempDate.getDate() + i);
-                
-                const yyyy = tempDate.getFullYear();
-                const mm = String(tempDate.getMonth() + 1).padStart(2, '0');
-                const dd = String(tempDate.getDate()).padStart(2, '0');
-                
-                dateArray.push(`${yyyy}-${mm}-${dd}`);
-            }
-            destinationsWithData.push({
-                ...destination,
-                forecasts: dateArray.map((date) => {
-                    const locationForecast = forecasts.get(
-                        createCoordString(destination.coords)
-                    );
-                    if (
-                        !locationForecast ||
-                        !locationForecast.hasOwnProperty(date)
-                    ) {
-                        return null;
-                    }
-                    return { date, ...locationForecast[date] };
-                }),
-            });
-        }
-        return destinationsWithData;
-    }, [trip, forecasts]);
-
-    return tripWithForecasts;
+    return { stops, retryForecast: request };
 };

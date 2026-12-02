@@ -1,207 +1,139 @@
-import React, { useMemo, useState } from "react";
-import { useStore } from "../store";
-import {
-    Autocomplete,
-    Card,
-    IconButton,
-    TextField,
-    Typography,
-} from "@mui/material";
-import { useGeocoder } from "../hooks/useGeocoder";
+import { useEffect, useRef, useState } from "react";
+import { Autocomplete, Button, TextField, Typography } from "@mui/material";
+import { Add, Check } from "@mui/icons-material";
 import { LocalizationProvider, DatePicker } from "@mui/x-date-pickers";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
-import { AddCircle, Edit, Cancel } from "@mui/icons-material";
-import { v4 as uuid } from "uuid";
-import { useEffect } from "react";
 import dayjs, { Dayjs } from "dayjs";
+import { useGeocoder } from "../hooks/useGeocoder";
+import { useStore } from "../store";
 
 function NewDestination() {
-    const { query, setQuery, results } = useGeocoder();
-    const [selectedPlace, setSelectedPlace] = useState<GeocodedPlace | null>(
-        null
-    );
-    const { addDestination, updateDestination, editingDestinationId, setEditingDestinationId, destinations, colorMode } = useStore();
-    const newDestination = () => ({
-        name: "",
-        coords: { lat: -1000, lon: -1000 },
-        fromDate: null,
-        toDate: null,
-    });
-    const [destination, setDestination] =
-        useState<CreateDestination>(newDestination);
+    const { query, setQuery, results, isLoading, isError, retry } = useGeocoder();
+    const { addDestination, updateDestination, editingDestinationId, setEditingDestinationId, destinations } = useStore();
+    const [selectedPlace, setSelectedPlace] = useState<GeocodedPlace | null>(null);
+    const [fromDate, setFromDate] = useState<Dayjs | null>(null);
+    const [toDate, setToDate] = useState<Dayjs | null>(null);
+    const [fromError, setFromError] = useState<string | null>(null);
+    const [toError, setToError] = useState<string | null>(null);
+    const placeInput = useRef<HTMLInputElement>(null);
+    const editingDestination = destinations.find((stop) => stop.id === editingDestinationId);
 
     useEffect(() => {
-        if (editingDestinationId) {
-            const toEdit = destinations.find(d => d.id === editingDestinationId);
-            if (toEdit) {
-                setDestination({
-                    name: toEdit.name,
-                    coords: toEdit.coords,
-                    fromDate: dayjs(toEdit.fromDate),
-                    toDate: dayjs(toEdit.toDate)
-                });
-                setQuery(toEdit.name);
-                setSelectedPlace({
-                    id: toEdit.id,
-                    label: toEdit.name,
-                    coordinates: toEdit.coords
-                });
-            }
-        }
-    }, [editingDestinationId, destinations, setQuery]);
+        if (!editingDestination) return;
+        setFromDate(dayjs(editingDestination.fromDate));
+        setToDate(dayjs(editingDestination.toDate));
+        setSelectedPlace({
+            id: editingDestination.id,
+            label: editingDestination.name,
+            coordinates: editingDestination.coords,
+        });
+        setQuery(editingDestination.name);
+        placeInput.current?.focus();
+    }, [editingDestination, setQuery]);
 
-    const handleCancelEdit = () => {
+    const cancelEdit = () => {
         setEditingDestinationId(null);
-        setDestination(newDestination());
-        setQuery("");
         setSelectedPlace(null);
+        setFromDate(null);
+        setToDate(null);
+        setQuery("");
     };
 
-    const destinationIsValid = useMemo(() => {
-        if (!destination.name.length) return false;
-        if (destination.coords.lat < -90) return false;
-        if (destination.coords.lat > 90) return false;
-        if (destination.coords.lon < -180) return false;
-        if (destination.coords.lon > 180) return false;
-        if (destination.fromDate === null) return false;
-        if (destination.toDate === null) return false;
-        return true;
-    }, [destination]);
+    const validDates = fromDate?.isValid() && toDate?.isValid()
+        && !fromError && !toError && !toDate.isBefore(fromDate, "day");
+    const canSave = Boolean(selectedPlace && validDates);
 
     return (
-        <Card
-            elevation={colorMode === "dark" ? 0 : 4}
-            className={colorMode === "dark" ? "glass-panel" : ""}
-            sx={{
-                display: "flex",
-                flexDirection: { xs: "column", md: "row" },
-                justifyContent: "center",
-                alignItems: "center",
-                gap: { xs: 2, md: 5 },
-                padding: { xs: 3, md: 0 },
-                width: { xs: "95%", sm: "90%", md: "80%" },
-                minHeight: 150,
-                borderRadius: 3,
-                boxSizing: "border-box",
-                bgcolor: "background.paper",
-                backdropFilter: colorMode === "dark" ? "blur(12px)" : "none",
-            }}
-        >
-            <Typography variant={"h5"}>I'll be in</Typography>
-            <Autocomplete
-                sx={{ width: { xs: "100%", md: "20%" } }}
-                options={results || []}
-                onInputChange={(_, value) => setQuery(value)}
-                placeholder="Search for destination..."
-                inputValue={query}
-                value={selectedPlace}
-                onChange={(_, value) => {
-                    if (!value) {
-                        return;
-                    }
-                    setSelectedPlace(value);
-                    setDestination((prev) => ({
-                        ...prev,
-                        coords: value.coordinates,
-                        name: value.label,
-                    }));
-                }}
-                renderInput={(params) => <TextField {...params} />}
-            />
-            <Typography variant={"h5"}>from</Typography>
-
-            <LocalizationProvider dateAdapter={AdapterDayjs}>
-                <DatePicker
-                    label="DD/MM/YYYY"
-                    inputFormat="DD/MM/YYYY"
-                    disablePast
-                    value={destination.fromDate}
-                    onChange={(val) =>
-                        setDestination((prev) => ({ 
-                            ...prev, 
-                            fromDate: val,
-                            toDate: prev.toDate === null || prev.toDate.isBefore(val) ? val : prev.toDate 
-                        }))
-                    }
-                    renderInput={(params) => <TextField {...params} sx={{ width: { xs: "100%", md: "auto" } }} />}
+        <section className="trip-planner" aria-labelledby="stop-heading">
+            <Typography component="h2" variant="h5" id="stop-heading">
+                {editingDestination ? "Edit stop" : "Add a stop"}
+            </Typography>
+            <form className="trip-form" onSubmit={(event) => {
+                event.preventDefault();
+                if (!canSave || !selectedPlace || !fromDate || !toDate) return;
+                const stop = {
+                    name: selectedPlace.label,
+                    coords: selectedPlace.coordinates,
+                    fromDate: fromDate.startOf("day").toDate(),
+                    toDate: toDate.startOf("day").toDate(),
+                };
+                if (editingDestination) {
+                    updateDestination(editingDestination.id, stop);
+                    cancelEdit();
+                    return;
+                }
+                addDestination(stop);
+                const nextDay = toDate.add(1, "day");
+                setSelectedPlace(null);
+                setQuery("");
+                setFromDate(nextDay);
+                setToDate(nextDay);
+                placeInput.current?.focus();
+            }}>
+                <Autocomplete
+                    options={results}
+                    filterOptions={(options) => options}
+                    isOptionEqualToValue={(option, value) => option.id === value.id}
+                    loading={isLoading}
+                    loadingText="Searching for places…"
+                    noOptionsText={isError ? "Place search is unavailable" : query.trim().length < 2
+                        ? "Enter at least two characters" : "No matching destinations"}
+                    onInputChange={(_, value, reason) => {
+                        setQuery(value);
+                        if (reason !== "reset") setSelectedPlace(null);
+                    }}
+                    inputValue={query}
+                    value={selectedPlace}
+                    onChange={(_, value) => {
+                        setSelectedPlace(value);
+                        setQuery(value?.label ?? "");
+                    }}
+                    renderInput={(params) => <TextField
+                        {...params}
+                        size="small"
+                        label="Destination"
+                        placeholder="Search for a town or city"
+                        InputLabelProps={{ ...params.InputLabelProps, shrink: true }}
+                        inputRef={placeInput}
+                        helperText={isError && <Button size="small" onClick={retry}>Retry place search</Button>}
+                    />}
                 />
-            </LocalizationProvider>
 
-            <Typography variant={"h5"}>until</Typography>
-
-            <LocalizationProvider dateAdapter={AdapterDayjs}>
-                <DatePicker
-                    label="DD/MM/YYYY"
-                    inputFormat="DD/MM/YYYY"
-                    disablePast
-                    minDate={destination.fromDate || undefined}
-                    value={destination.toDate}
-                    onChange={(val) =>
-                        setDestination((prev) => ({ ...prev, toDate: val }))
-                    }
-                    renderInput={(params) => <TextField {...params} sx={{ width: { xs: "100%", md: "auto" } }} />}
-                />
-            </LocalizationProvider>
-
-            <IconButton
-                disabled={!destinationIsValid}
-                onClick={() => {
-                    if (destinationIsValid) {
-                        const fromDate = (destination.fromDate as Dayjs).toDate();
-                        const toDate = (destination.toDate as Dayjs).toDate();
-                        const destinationData = {
-                            name: destination.name,
-                            coords: destination.coords,
-                            fromDate,
-                            toDate,
-                        };
-                        
-                        if (editingDestinationId) {
-                            updateDestination(editingDestinationId, destinationData);
-                            setEditingDestinationId(null);
-                        } else {
-                            addDestination({
-                                id: uuid(),
-                                ...destinationData
-                            });
-                        }
-                        
-                        // Set next destination's fromDate to the day after the current toDate
-                        const nextDay = dayjs(toDate).add(1, "day");
-                        setDestination({
-                            ...newDestination(),
-                            fromDate: nextDay,
-                            toDate: nextDay
-                        });
-                        setQuery("");
-                        setSelectedPlace(null);
-                    }
-                }}
-                sx={{ 
-                    flexShrink: 0,
-                    color: (theme) => theme.palette.mode === 'dark' ? 'text.primary' : 'primary.main'
-                }}
-            >
-                {editingDestinationId ? <Edit sx={{ fontSize: 60 }} /> : <AddCircle sx={{ fontSize: 60 }} />}
-            </IconButton>
-            
-            {editingDestinationId && (
-                <IconButton 
-                    onClick={handleCancelEdit}
-                    sx={{ color: "error.main", flexShrink: 0 }}
-                >
-                    <Cancel sx={{ fontSize: 60 }} />
-                </IconButton>
-            )}
-        </Card>
+                <LocalizationProvider dateAdapter={AdapterDayjs}>
+                    <DatePicker
+                        label="Arrival"
+                        inputFormat="DD/MM/YYYY"
+                        disablePast
+                        value={fromDate}
+                        onError={setFromError}
+                        onChange={(value) => {
+                            setFromDate(value);
+                            if (value?.isValid() && (!toDate || toDate.isBefore(value, "day"))) setToDate(value);
+                        }}
+                        renderInput={(params) => <TextField {...params} size="small" fullWidth
+                            helperText={fromError ? "Enter today’s date or later" : undefined} />}
+                    />
+                    <DatePicker
+                        label="Departure"
+                        inputFormat="DD/MM/YYYY"
+                        disablePast
+                        minDate={fromDate?.isValid() ? fromDate : undefined}
+                        value={toDate}
+                        onError={setToError}
+                        onChange={setToDate}
+                        renderInput={(params) => <TextField {...params} size="small" fullWidth
+                            helperText={toError ? "Enter a date on or after arrival" : undefined} />}
+                    />
+                </LocalizationProvider>
+                <div className="trip-form-actions">
+                    <Button type="submit" variant="contained" disableElevation disabled={!canSave} startIcon={editingDestination ? <Check /> : <Add />}>
+                        {editingDestination ? "Save stop" : "Add stop"}
+                    </Button>
+                    {editingDestination && <Button onClick={cancelEdit}>Cancel</Button>}
+                </div>
+            </form>
+        </section>
     );
 }
 
 export default NewDestination;
-
-type CreateDestination = {
-    name: string;
-    coords: { lat: number; lon: number };
-    fromDate: Dayjs | null;
-    toDate: Dayjs | null;
-};

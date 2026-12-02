@@ -11,6 +11,7 @@ declare type Destination = {
 };
 
 declare type DestinationWithData = Destination & {
+    forecastStatus: "loading" | "error" | "ready";
     forecasts: Array<(Forecast & { date: string }) | null>;
 };
 

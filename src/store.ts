@@ -77,7 +77,7 @@ export const useStore = create<State & Actions>((set) => ({
             }
             return newState;
         }),
-    addDestination: (destination: Destination) =>
+    addDestination: (destination: Omit<Destination, "id">) =>
         set((state) => {
             const newDestinations = [...state.destinations, { ...destination, id: uuid() }];
             if (state.currentTripName) {
@@ -171,7 +171,7 @@ type State = {
 type Actions = {
     switchTempScale: () => void;
     toggleColorMode: () => void;
-    addDestination: (destination: Destination) => void;
+    addDestination: (destination: Omit<Destination, "id">) => void;
     updateDestination: (id: string, destination: Partial<Destination>) => void;
     setEditingDestinationId: (id: string | null) => void;
     addForecast: (

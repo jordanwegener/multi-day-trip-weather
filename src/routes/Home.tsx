@@ -1,26 +1,24 @@
-import { Box } from "@mui/material";
 import AddDestination from "../components/NewDestination";
 import DisplayDestinations from "../components/DisplayDestinations";
 import { Header } from "../components/Header";
 
 export function Home() {
     return (
-        <Box
-            sx={{
-                display: "flex",
-                flexDirection: "column",
-                width: "100vw",
-                minHeight: "100vh",
-                paddingBottom: "50px",
-                justifyContent: "flex-start",
-                alignItems: "center",
-                gap: { xs: 4, md: 6 },
-                boxSizing: "border-box",
-            }}
-        >
+        <>
             <Header />
-            <AddDestination />
-            <DisplayDestinations />
-        </Box>
+            <main className="trip-main">
+                <section className="trip-hero" aria-labelledby="page-title">
+                    <div className="trip-hero-copy">
+                        <h1 id="page-title">Weather for<br />every stop.</h1>
+                        <p>Build your itinerary and see what the weather has in store along the way.</p>
+                    </div>
+                </section>
+                <AddDestination />
+                <DisplayDestinations />
+                <footer className="trip-footer">
+                    Weather data by <a href="https://open-meteo.com/">Open-Meteo</a>
+                </footer>
+            </main>
+        </>
     );
 }

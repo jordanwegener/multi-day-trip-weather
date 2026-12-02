@@ -42,12 +42,12 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, onClose }) => {
         >
             <DialogTitle sx={{ textAlign: "center", pb: 1 }}>
                 <Typography variant="h4" className="text-gradient" sx={{ fontWeight: 800 }}>
-                    Welcome to Tripcast
+                    How to use TripCast
                 </Typography>
             </DialogTitle>
             <DialogContent>
                 <Typography variant="body1" color="text.secondary" paragraph sx={{ textAlign: "center", mb: 4 }}>
-                    Plan your perfect road trip with real-time weather forecasts for every stop along your journey.
+                    Build an itinerary and check the available forecast for each stop.
                 </Typography>
 
                 <List sx={{ px: 2 }}>
@@ -61,7 +61,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, onClose }) => {
                                     Add Your Destinations
                                 </Typography>
                             }
-                            secondary="Search for any city or landmark. Select your arrival date to get accurate forecasts for when you'll actually be there."
+                            secondary="Choose a destination from search, then set your arrival and departure dates."
                         />
                     </ListItem>
 
@@ -75,7 +75,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, onClose }) => {
                                     Check the Weather
                                 </Typography>
                             }
-                            secondary="See temperature highs and lows, precipitation chances, and weather conditions for each leg of your trip."
+                            secondary="Check daily temperatures and conditions. Dates beyond the forecast window stay on your itinerary."
                         />
                     </ListItem>
 
@@ -89,7 +89,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, onClose }) => {
                                     Visualize Temperatures
                                 </Typography>
                             }
-                            secondary="Our dynamic chart shows the temperature trends across your entire route, helping you pack the right gear."
+                            secondary="See how daily highs and lows change during a stop."
                         />
                     </ListItem>
 
@@ -103,7 +103,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, onClose }) => {
                                     Save & Stay Updated
                                 </Typography>
                             }
-                            secondary="Save your trip and check back later. We'll automatically update your itinerary with the latest forecasts so you're always prepared."
+                            secondary="Save a named trip on this device and reopen it from the itinerary."
                         />
                     </ListItem>
                 </List>
@@ -113,7 +113,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ open, onClose }) => {
                 <Box sx={{ display: "flex", alignItems: "center", gap: 2, px: 2, color: "text.muted" }}>
                     <InfoIcon fontSize="small" />
                     <Typography variant="body2">
-                        You can recall this guide anytime by clicking the info icon in the header.
+                        You can recall this guide anytime by opening Help in the header.
                     </Typography>
                 </Box>
             </DialogContent>

@@ -20,8 +20,19 @@ const TripSummary = ({ forecast }: TripSummaryProps) => {
     const { currentTripName, colorMode } = useStore();
     const scaleTemp = useTempScaler();
     const [copyStatus, setCopyStatus] = useState<"none" | "text" | "image">("none");
-    const cardRef = useRef<HTMLDivElement>(null);
     const fullExportRef = useRef<HTMLDivElement>(null);
+
+    const plannedDays = forecast.reduce((total, stop) => total + stop.forecasts.length, 0);
+    const coveredDays = forecast.reduce((total, stop) => total + stop.forecasts.filter(Boolean).length, 0);
+    const coverage = `Forecast covers ${coveredDays} of ${plannedDays} stop days`;
+
+    const getStopTemperatures = (stop: DestinationWithData) => {
+        const available = stop.forecasts.filter((day): day is Forecast & { date: string } => day !== null);
+        return available.length ? {
+            high: scaleTemp(Math.max(...available.map((day) => day.tempMax))),
+            low: scaleTemp(Math.min(...available.map((day) => day.tempMin))),
+        } : null;
+    };
 
     const stats = forecast.reduce(
         (acc, dest) => {
@@ -47,11 +58,12 @@ const TripSummary = ({ forecast }: TripSummaryProps) => {
         const tripTitle = currentTripName ? `Trip: ${currentTripName}` : "Trip Summary";
         const destinationsText = forecast.map((d, i) => {
             const dates = `${dayjs(d.fromDate).format("MMM D")} - ${dayjs(d.toDate).format("MMM D")}`;
-            const temps = d.forecasts[0] ? `High ${scaleTemp(d.forecasts[0].tempMax)} / Low ${scaleTemp(d.forecasts[0].tempMin)}` : "No weather data";
+            const range = getStopTemperatures(d);
+            const temps = range ? `High ${range.high} / Low ${range.low}` : "No weather data";
             return `[${i + 1}] ${d.name} (${dates})\n    ${temps}${d.notes ? `\n    Notes: ${d.notes}` : ""}`;
         }).join("\n---\n");
 
-        const summaryText = `Summary:\n- Highest High: ${scaleTemp(stats.highestHigh)}\n- Lowest Low: ${scaleTemp(stats.lowestLow)}\n- Precipitation Days: ${stats.precipDates.size}\n- Generated via TripCast`;
+        const summaryText = `Summary:\n- ${coverage}\n- Highest High: ${scaleTemp(stats.highestHigh)}\n- Lowest Low: ${scaleTemp(stats.lowestLow)}\n- Precipitation Days: ${stats.precipDates.size}\n- Generated via TripCast`;
 
         const fullText = `${tripTitle}\n\n${destinationsText}\n\n${summaryText}`;
 
@@ -165,81 +177,78 @@ const TripSummary = ({ forecast }: TripSummaryProps) => {
 
     return (
         <Card
-            ref={cardRef}
-            className="sub-glass"
             sx={{
                 width: "100%",
                 padding: { xs: 2, md: 3 },
-                marginBottom: 4,
+                marginBottom: 2,
+                boxSizing: "border-box",
                 display: "flex",
                 flexDirection: "column",
                 gap: 2,
-                background: "rgba(255, 255, 255, 0.05)",
-                border: "1px solid rgba(255, 255, 255, 0.1)",
+                background: "var(--accent-surface)",
+                border: "1px solid var(--glass-border)",
                 borderRadius: "16px",
                 position: "relative",
             }}
         >
             <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <Typography variant="h6" sx={{ opacity: 0.8, fontWeight: 700, letterSpacing: 0.5 }}>
-                    Trip Highlights
-                </Typography>
+                <Box>
+                    <Typography component="h3" variant="h6">Forecast overview</Typography>
+                    <Typography variant="body2" color="text.secondary">{coverage}</Typography>
+                </Box>
                 <Stack direction="row" spacing={1} alignItems="center">
-                    <Typography variant="caption" sx={{ opacity: 0.6, fontStyle: "italic", display: { xs: "none", sm: "block" } }}>
-                        want to send this to someone?
-                    </Typography>
                     <Tooltip title={copyStatus === "text" ? "Copied!" : "Copy as Text"}>
-                        <IconButton size="small" onClick={handleCopyText} sx={{ color: "text.secondary", "&:hover": { color: "primary.main", background: "rgba(0,0,0,0.05)" } }}>
+                        <IconButton size="small" aria-label="Copy summary as text" onClick={handleCopyText} sx={{ color: "text.secondary", "&:hover": { color: "primary.main", background: "rgba(0,0,0,0.05)" } }}>
                             {copyStatus === "text" ? <Check fontSize="small" /> : <ContentCopy fontSize="small" />}
                         </IconButton>
                     </Tooltip>
                     <Tooltip title={copyStatus === "image" ? "Opened!" : "Open as Image"}>
-                        <IconButton size="small" onClick={handleOpenImage} sx={{ color: "text.secondary", "&:hover": { color: "primary.main", background: "rgba(0,0,0,0.05)" } }}>
+                        <IconButton size="small" aria-label="Open summary as image" onClick={handleOpenImage} sx={{ color: "text.secondary", "&:hover": { color: "primary.main", background: "rgba(0,0,0,0.05)" } }}>
                             {copyStatus === "image" ? <Check fontSize="small" /> : <OpenInNew fontSize="small" />}
                         </IconButton>
                     </Tooltip>
                 </Stack>
             </Box>
             <Stack
-                direction={{ xs: "column", sm: "row" }}
-                spacing={{ xs: 2, sm: 4 }}
+                direction="row"
+                spacing={{ xs: 0.5, sm: 4 }}
                 divider={<Divider orientation="vertical" flexItem sx={{ display: { xs: "none", sm: "block" }, borderColor: "rgba(255, 255, 255, 0.1)" }} />}
                 justifyContent="space-around"
                 alignItems="center"
             >
                 <Box sx={{ textAlign: "center", flex: 1 }}>
                     <Stack direction="row" alignItems="center" justifyContent="center" spacing={1}>
-                        <TrendingUp sx={{ color: "#fca5a5" }} />
+                        <TrendingUp sx={{ color: colorMode === "dark" ? "#fca5a5" : "#9d3430" }} />
                         <Typography variant="body2" color="text.secondary">Highest High</Typography>
                     </Stack>
-                    <Typography variant="h4" sx={{ fontWeight: 800, color: "#fca5a5" }}>
+                    <Typography variant="h5" sx={{ fontWeight: 800, color: colorMode === "dark" ? "#fca5a5" : "#9d3430" }}>
                         {scaleTemp(stats.highestHigh)}
                     </Typography>
                 </Box>
 
                 <Box sx={{ textAlign: "center", flex: 1 }}>
                     <Stack direction="row" alignItems="center" justifyContent="center" spacing={1}>
-                        <TrendingDown sx={{ color: "#93c5fd" }} />
+                        <TrendingDown sx={{ color: colorMode === "dark" ? "#93c5fd" : "#1d5680" }} />
                         <Typography variant="body2" color="text.secondary">Lowest Low</Typography>
                     </Stack>
-                    <Typography variant="h4" sx={{ fontWeight: 800, color: "#93c5fd" }}>
+                    <Typography variant="h5" sx={{ fontWeight: 800, color: colorMode === "dark" ? "#93c5fd" : "#1d5680" }}>
                         {scaleTemp(stats.lowestLow)}
                     </Typography>
                 </Box>
 
                 <Box sx={{ textAlign: "center", flex: 1 }}>
                     <Stack direction="row" alignItems="center" justifyContent="center" spacing={1}>
-                        <Umbrella sx={{ color: "#7dd3fc" }} />
-                        <Typography variant="body2" color="text.secondary">Precipitation Days</Typography>
+                        <Umbrella sx={{ color: colorMode === "dark" ? "#7dd3fc" : "#175c75" }} />
+                        <Typography variant="body2" color="text.secondary">Wet days</Typography>
                     </Stack>
-                    <Typography variant="h4" sx={{ fontWeight: 800, color: "#7dd3fc" }}>
+                    <Typography variant="h5" sx={{ fontWeight: 800, color: colorMode === "dark" ? "#7dd3fc" : "#175c75" }}>
                         {stats.precipDates.size}
                     </Typography>
                 </Box>
             </Stack>
 
             {/* Hidden Export Layout - kept off-screen but active for rendering */}
-            <div style={{ position: 'fixed', left: '-10000px', top: '0', pointerEvents: 'none', zIndex: -9999 }}>
+            <div aria-hidden="true" style={{ position: 'fixed', left: '-10000px', top: '0', pointerEvents: 'none', zIndex: -9999 }}>
                 <div ref={fullExportRef} style={{
                     width: "600px",
                     backgroundColor: colorMode === "dark" ? "#0f172a" : "#ffffff",
@@ -256,7 +265,7 @@ const TripSummary = ({ forecast }: TripSummaryProps) => {
                             {currentTripName || "Trip Summary"}
                         </div>
                         <div style={{ fontSize: "16px", opacity: 0.7 }}>
-                            Multi-day weather forecast summary
+                            {coverage}
                         </div>
                     </div>
 
@@ -267,15 +276,15 @@ const TripSummary = ({ forecast }: TripSummaryProps) => {
                         <div style={{ display: "flex", justifyContent: "space-around", width: "100%" }}>
                             <div style={{ textAlign: "center" }}>
                                 <div style={{ fontSize: "12px", opacity: 0.7, marginBottom: "4px" }}>Max High</div>
-                                <div style={{ fontSize: "24px", fontWeight: 800, color: "#fca5a5" }}>{scaleTemp(stats.highestHigh)}</div>
+                                <div style={{ fontSize: "24px", fontWeight: 800, color: colorMode === "dark" ? "#fca5a5" : "#9d3430" }}>{scaleTemp(stats.highestHigh)}</div>
                             </div>
                             <div style={{ textAlign: "center" }}>
                                 <div style={{ fontSize: "12px", opacity: 0.7, marginBottom: "4px" }}>Min Low</div>
-                                <div style={{ fontSize: "24px", fontWeight: 800, color: "#93c5fd" }}>{scaleTemp(stats.lowestLow)}</div>
+                                <div style={{ fontSize: "24px", fontWeight: 800, color: colorMode === "dark" ? "#93c5fd" : "#1d5680" }}>{scaleTemp(stats.lowestLow)}</div>
                             </div>
                             <div style={{ textAlign: "center" }}>
                                 <div style={{ fontSize: "12px", opacity: 0.7, marginBottom: "4px" }}>Precipitation</div>
-                                <div style={{ fontSize: "24px", fontWeight: 800, color: "#7dd3fc" }}>{stats.precipDates.size}</div>
+                                <div style={{ fontSize: "24px", fontWeight: 800, color: colorMode === "dark" ? "#7dd3fc" : "#175c75" }}>{stats.precipDates.size}</div>
                             </div>
                         </div>
                     </div>
@@ -287,8 +296,7 @@ const TripSummary = ({ forecast }: TripSummaryProps) => {
                         <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
                             {forecast.map((d) => {
                                 const validForecasts = d.forecasts.filter((f): f is Forecast & { date: string } => f !== null);
-                                const highest = Math.max(...validForecasts.map(f => f.tempMax));
-                                const lowest = Math.min(...validForecasts.map(f => f.tempMin));
+                                const range = getStopTemperatures(d);
                                 const weatherCodes = Array.from(new Set(validForecasts.map(f => f.weathercode)));
 
                                 return (
@@ -306,8 +314,8 @@ const TripSummary = ({ forecast }: TripSummaryProps) => {
                                                 </div>
                                             </div>
                                             <div style={{ textAlign: "right", display: "flex", flexDirection: "row", gap: "4px" }}>
-                                                <div style={{ fontSize: "14px", fontWeight: 800, color: "#93c5fd", lineHeight: "1.4" }}>L: {scaleTemp(lowest)}</div>
-                                                <div style={{ fontSize: "14px", fontWeight: 800, color: "#fca5a5", lineHeight: "1.4" }}>H: {scaleTemp(highest)}</div>
+                                                <div style={{ fontSize: "14px", fontWeight: 800, color: "#93c5fd", lineHeight: "1.4" }}>{range ? `L: ${range.low}` : "No forecast"}</div>
+                                                <div style={{ fontSize: "14px", fontWeight: 800, color: "#fca5a5", lineHeight: "1.4" }}>{range && `H: ${range.high}`}</div>
                                             </div>
                                         </div>
 

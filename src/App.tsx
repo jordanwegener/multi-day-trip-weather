@@ -21,41 +21,25 @@ function App() {
 
     useEffect(() => {
         const root = document.documentElement;
-        if (colorMode === "light") {
-            root.style.setProperty("--primary", "#4338ca"); // Darker Indigo
-            root.style.setProperty("--secondary", "#7e22ce"); // Darker Purple
-            root.style.setProperty("--bg-dark", "#f1f5f9");
-            root.style.setProperty("--glass-bg", "rgba(255, 255, 255, 0.85)");
-            root.style.setProperty("--glass-border", "rgba(0, 0, 0, 0.1)");
-            root.style.setProperty("--text-main", "#0f172a");
-            root.style.setProperty("--text-muted", "#475569");
-        } else {
-            root.style.setProperty("--primary", "#818cf8"); // Lighter Indigo
-            root.style.setProperty("--secondary", "#c084fc"); // Lighter Purple
-            root.style.setProperty("--bg-dark", "#0f172a");
-            root.style.setProperty("--glass-bg", "rgba(30, 41, 59, 0.7)");
-            root.style.setProperty("--glass-border", "rgba(255, 255, 255, 0.1)");
-            root.style.setProperty("--text-main", "#f8fafc");
-            root.style.setProperty("--text-muted", "#94a3b8");
-        }
+        root.dataset.theme = colorMode;
     }, [colorMode]);
 
     const theme = useMemo(() => createTheme({
         palette: {
             mode: colorMode,
             primary: {
-                main: colorMode === "dark" ? "#818cf8" : "#4338ca",
+                main: colorMode === "dark" ? "#b7ebcb" : "#22664e",
             },
             secondary: {
-                main: colorMode === "dark" ? "#c084fc" : "#7e22ce",
+                main: colorMode === "dark" ? "#b4cad3" : "#395d6e",
             },
             background: {
-                default: colorMode === "dark" ? "#0f172a" : "#f1f5f9",
-                paper: colorMode === "dark" ? "rgba(30, 41, 59, 0.7)" : "#ffffff",
+                default: colorMode === "dark" ? "#101c20" : "#eef4f1",
+                paper: colorMode === "dark" ? "#18272c" : "#ffffff",
             },
             text: {
-                primary: colorMode === "dark" ? "#f8fafc" : "#0f172a",
-                secondary: colorMode === "dark" ? "#94a3b8" : "#475569",
+                primary: colorMode === "dark" ? "#eef7f3" : "#1b312b",
+                secondary: colorMode === "dark" ? "#adc0bd" : "#435d57",
             },
         },
         typography: {
@@ -104,18 +88,6 @@ function App() {
 
     return (
         <ThemeProvider theme={theme}>
-            <div
-                style={{
-                    position: "fixed",
-                    left: 0,
-                    top: 0,
-                    height: "100vh",
-                    width: "100vw",
-                    backgroundColor: theme.palette.background.default,
-                    transition: "background-color 0.3s ease",
-                    zIndex: -100,
-                }}
-            />
             <RouterProvider router={router} />
         </ThemeProvider>
     );

@@ -23,8 +23,8 @@ export const TripPersistenceControls = () => {
     };
 
     return (
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 220 }}>
-            <FormControl size="small" sx={{ minWidth: 150 }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", maxWidth: "100%" }}>
+            <FormControl size="small" sx={{ width: 150, maxWidth: "100%" }}>
                 <InputLabel id="trip-select-label" sx={{ color: "text.secondary" }}>Trip</InputLabel>
                 <Select
                     labelId="trip-select-label"
@@ -44,6 +44,7 @@ export const TripPersistenceControls = () => {
                         <MenuItem key={name} value={name} sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                             <span>{name}</span>
                             <IconButton
+                                aria-label={`Delete saved trip ${name}`}
                                 size="small"
                                 onClick={(e) => {
                                     e.stopPropagation();
@@ -63,7 +64,8 @@ export const TripPersistenceControls = () => {
             <Tooltip title="Save Current Trip">
                 <span>
                     <IconButton 
-                        color="primary" 
+                        color="primary"
+                        aria-label="Save current trip"
                         onClick={() => {
                             setNewTripName(currentTripName || "");
                             setOpenDialog(true);
@@ -76,7 +78,7 @@ export const TripPersistenceControls = () => {
             </Tooltip>
 
             <Tooltip title="Start Fresh">
-                <IconButton color="secondary" onClick={startFresh}>
+                <IconButton color="secondary" aria-label="Start a new trip" onClick={startFresh}>
                     <AddIcon />
                 </IconButton>
             </Tooltip>
