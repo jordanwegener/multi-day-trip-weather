@@ -26,7 +26,7 @@ export const Header = () => {
                         </IconButton>
                     </Tooltip>
                     <Button size="small" variant="outlined" onClick={switchTempScale} aria-label={`Change temperature unit, currently ${tempScale}`}>
-                        {tempScale === "K" ? "K" : `°${tempScale}`}
+                        {`°${tempScale}`}
                     </Button>
                 </Box>
             </div>

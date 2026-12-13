@@ -1,0 +1,304 @@
+* {
+    box-sizing: border-box;
+}
+.trip-main {
+    max-width: 960px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+}
+:root {
+    color-scheme: dark;
+}
+:root[data-theme="light"] {
+    color-scheme: light;
+}
+.trip-main,
+.stack,
+.panel,
+form,
+.row > div,
+article,
+.actions {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.stack,
+form {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+}
+.panel,
+form,
+.export {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    padding: clamp(15px, 3vw, 28px);
+}
+.overview {
+    background: linear-gradient(130deg, var(--accent-surface), var(--glass-bg));
+}
+.row,
+.actions,
+nav,
+.fields,
+.facts {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.row {
+    justify-content: space-between;
+}
+.actions {
+    gap: 7px;
+}
+nav {
+    background: var(--glass-bg);
+    padding: 5px;
+    border-radius: 15px;
+    gap: 3px;
+}
+nav button {
+    flex: 1;
+    border: 0;
+}
+button:not(.MuiButtonBase-root, .leaflet-control button),
+select,
+input:not(.MuiInputBase-input, [type="checkbox"], [type="range"]),
+textarea {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 11px;
+    padding: 10px 14px;
+    font:
+        600 14px Inter,
+        sans-serif;
+    color: var(--text-main);
+    min-height: 42px;
+    max-width: 100%;
+}
+button:not(.MuiButtonBase-root) {
+    cursor: pointer;
+}
+button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+button:hover:not(:disabled),
+button[aria-pressed="true"],
+button.chosen {
+    background: var(--accent-surface) !important;
+    color: var(--primary) !important;
+}
+button.primary {
+    background: var(--primary) !important;
+    color: var(--bg-dark) !important;
+}
+button.primary:hover {
+    filter: brightness(0.91);
+}
+input.title:not(.MuiInputBase-input, [type="checkbox"], [type="range"]) {
+    background: none;
+    border: 0;
+    padding: 0;
+    font:
+        700 clamp(22px, 4vw, 36px) Outfit,
+        sans-serif;
+    width: 100%;
+    display: block;
+}
+.title::placeholder {
+    color: var(--text-main);
+    opacity: 1;
+}
+.fields label {
+    flex: 1;
+    display: grid;
+    gap: 7px;
+    min-width: 125px;
+}
+.fields label:nth-child(2) {
+    max-width: 95px;
+    min-width: 70px;
+}
+.fields input,
+textarea,
+input[type="range"] {
+    width: 100%;
+    min-width: 0;
+}
+input {
+    accent-color: var(--primary);
+}
+label,
+p,
+small,
+.facts {
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text-muted);
+}
+.facts span {
+    flex: 1;
+    min-width: 150px;
+}
+.facts b,
+.chart small {
+    display: block;
+}
+.facts b,
+.daily strong {
+    color: var(--text-main);
+}
+.scroll {
+    overflow: auto;
+    max-height: 370px;
+}
+.chart {
+    display: flex;
+    padding: 10px 0;
+    color: var(--primary);
+}
+.chart div {
+    min-width: 115px;
+    flex: 1;
+    text-align: center;
+    font-size: 14px;
+}
+.chart b {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.boundary {
+    border-left: 1px solid var(--glass-border);
+}
+.number {
+    display: inline-grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--accent-surface);
+    color: var(--primary);
+    width: 36px;
+    height: 36px;
+    margin-right: 10px;
+    cursor: grab;
+    font-size: 16px;
+}
+.daily {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr 0.6fr 1fr 12px;
+    align-items: center;
+    gap: 6px;
+    padding: 16px 0;
+    border-top: 1px solid var(--glass-border);
+    cursor: pointer;
+    font-size: 14px;
+}
+.daily:after {
+    content: "+";
+}
+details[open] summary:after {
+    content: "−";
+}
+.daily span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-muted);
+}
+.daily svg {
+    max-width: 23px;
+    max-height: 23px;
+}
+.detail {
+    padding: 10px 16px;
+    background: var(--bg-dark);
+    border-radius: 12px;
+}
+td,
+th {
+    padding: 8px;
+    text-align: left;
+}
+textarea {
+    resize: vertical;
+    margin-top: 12px;
+}
+button.insert,
+button.undo {
+    justify-self: center;
+    color: var(--primary) !important;
+}
+.choice {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    margin-top: 9px;
+}
+.map {
+    height: clamp(300px, 54vh, 540px);
+    border-radius: 14px;
+    isolation: isolate;
+    margin-top: 10px;
+}
+.pin {
+    display: block;
+    background: #164d40;
+    color: white;
+    padding: 6px;
+    border-radius: 12px;
+    font-weight: bold;
+    text-align: center;
+    box-shadow: 0 2px 6px #0005;
+}
+.road {
+    background: #285178;
+}
+.export {
+    white-space: pre-wrap;
+    line-height: 1.6;
+    color: var(--text-main);
+}
+@media (max-width: 630px) {
+    .trip-main {
+        width: calc(100% - 24px);
+        margin-top: 12px;
+    }
+    nav button:not(.MuiButtonBase-root) {
+        padding: 8px 3px;
+        font-size: 13px;
+    }
+    .daily {
+        grid-template-columns: 1fr 0.5fr 1fr 12px;
+        font-size: 13px;
+    }
+    .daily span:first-of-type {
+        grid-row: 2;
+        grid-column: 1/4;
+    }
+    .daily:after {
+        grid-column: 4;
+        grid-row: 1;
+    }
+    .fields label {
+        min-width: 100px;
+    }
+    .fields label:first-child {
+        flex-basis: 60%;
+    }
+    .fields label:last-child {
+        flex-basis: 100%;
+    }
+    h2 {
+        font-size: 21px;
+    }
+    .actions button:not(.MuiButtonBase-root) {
+        padding: 8px 11px;
+    }
+}
